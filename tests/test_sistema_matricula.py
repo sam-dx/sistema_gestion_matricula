@@ -3,14 +3,16 @@ from contextlib import redirect_stdout
 from io import StringIO
 from unittest.mock import patch
 
-from clase import Clase
-from curso import Curso
-from docente import Docente
-from estudiante import Estudiante
-from matricula import Matricula
-from nota import Nota
-from pago import Pago
-from persona import Persona
+from menus import clases, cursos, docentes, estudiantes, matriculas, notas, pagos
+from menus.comun import ejecutar_opcion
+from modelos.clase import Clase
+from modelos.curso import Curso
+from modelos.docente import Docente
+from modelos.estudiante import Estudiante
+from modelos.matricula import Matricula
+from modelos.nota import Nota
+from modelos.pago import Pago
+from modelos.persona import Persona
 from sistema_matricula import SistemaMatricula
 
 
@@ -155,81 +157,81 @@ class PruebasSistema(unittest.TestCase):
         self.sistema = SistemaMatricula()
         self.alta_estudiante()
 
-    def ejecutar(self, metodo, *entradas):
+    def ejecutar(self, operacion, *entradas):
         salida = StringIO()
         with patch('builtins.input', side_effect=entradas), redirect_stdout(salida):
-            getattr(self.sistema, metodo)()
+            ejecutar_opcion(operacion, self.sistema)
         return salida.getvalue()
 
     def alta_estudiante(self, dni='01234567', codigo='E1'):
-        return self.ejecutar('registrar_estudiante', dni, codigo, *PERSONA[1:], 'Sistemas', '1')
+        return self.ejecutar(estudiantes.registrar_estudiante, dni, codigo, *PERSONA[1:], 'Sistemas', '1')
 
     def alta_clase(self):
-        self.ejecutar('registrar_docente', '12345678', 'D1', *PERSONA[1:], 'POO')
-        self.ejecutar('registrar_curso', 'C1', 'POO', '4', '1')
-        self.ejecutar('registrar_clase', 'G1', 'C1', 'D1', '1', 'Lunes', 'A1')
+        self.ejecutar(docentes.registrar_docente, '12345678', 'D1', *PERSONA[1:], 'POO')
+        self.ejecutar(cursos.registrar_curso, 'C1', 'POO', '4', '1')
+        self.ejecutar(clases.registrar_clase, 'G1', 'C1', 'D1', '1', 'Lunes', 'A1')
 
     def test_duplicados_en_catalogos(self):
         self.assertIn('codigo universitario ya existe', self.alta_estudiante('11111111'))
         self.assertIn('estudiante con ese DNI', self.alta_estudiante(codigo='E2'))
         self.alta_clase()
-        self.assertIn('docente ya existe', self.ejecutar('registrar_docente', '11111111', 'D1'))
-        self.assertIn('docente con ese DNI', self.ejecutar('registrar_docente', '12345678', 'D2'))
-        self.assertIn('curso ya existe', self.ejecutar('registrar_curso', 'C1'))
-        self.assertIn('clase ya existe', self.ejecutar('registrar_clase', 'G1'))
+        self.assertIn('docente ya existe', self.ejecutar(docentes.registrar_docente, '11111111', 'D1'))
+        self.assertIn('docente con ese DNI', self.ejecutar(docentes.registrar_docente, '12345678', 'D2'))
+        self.assertIn('curso ya existe', self.ejecutar(cursos.registrar_curso, 'C1'))
+        self.assertIn('clase ya existe', self.ejecutar(clases.registrar_clase, 'G1'))
 
     def test_modificacion_invalida_no_se_guarda_parcialmente(self):
-        self.assertIn('Error:', self.ejecutar('modificar_estudiante', 'E1', 'Eva', '', '', 'abc'))
-        self.assertIn('Nombres: Ana', self.ejecutar('buscar_estudiante', 'E1'))
-        self.assertIn('actualizados', self.ejecutar('modificar_estudiante', 'E1', 'Eva', '', '', ''))
-        self.assertIn('Nombres: Eva', self.ejecutar('buscar_estudiante', 'E1'))
+        self.assertIn('Error:', self.ejecutar(estudiantes.modificar_estudiante, 'E1', 'Eva', '', '', 'abc'))
+        self.assertIn('Nombres: Ana', self.ejecutar(estudiantes.buscar_estudiante, 'E1'))
+        self.assertIn('actualizados', self.ejecutar(estudiantes.modificar_estudiante, 'E1', 'Eva', '', '', ''))
+        self.assertIn('Nombres: Eva', self.ejecutar(estudiantes.buscar_estudiante, 'E1'))
 
     def test_matricula_valida_duplicada_llena_y_anulacion(self):
         self.alta_clase()
         self.alta_estudiante('01234568', 'E2')
-        operacion = 'registrar_matricula'
+        operacion = matriculas.registrar_matricula
         self.assertIn('estudiante no existe', self.ejecutar(operacion, 'X'))
         self.assertIn('clase no existe', self.ejecutar(operacion, 'E1', 'X'))
         self.assertIn('MAT-00001', self.ejecutar(operacion, 'E1', 'G1'))
         self.assertIn('ya esta matriculado', self.ejecutar(operacion, 'E1', 'G1'))
         self.assertIn('No hay vacantes', self.ejecutar(operacion, 'E2', 'G1'))
-        self.assertIn('anulada correctamente', self.ejecutar('anular_matricula', 'MAT-00001'))
-        self.assertIn('Vacantes disponibles: 1', self.ejecutar('consultar_vacantes', 'G1'))
+        self.assertIn('anulada correctamente', self.ejecutar(matriculas.anular_matricula, 'MAT-00001'))
+        self.assertIn('Vacantes disponibles: 1', self.ejecutar(clases.consultar_vacantes, 'G1'))
         self.assertIn('MAT-00002', self.ejecutar(operacion, 'E2', 'G1'))
-        self.assertIn('no esta activa', self.ejecutar('anular_matricula', 'MAT-00001'))
-        self.assertIn('Vacantes disponibles: 0', self.ejecutar('consultar_vacantes', 'G1'))
-        self.assertIn('No se puede eliminar', self.ejecutar('eliminar_estudiante', 'E1'))
+        self.assertIn('no esta activa', self.ejecutar(matriculas.anular_matricula, 'MAT-00001'))
+        self.assertIn('Vacantes disponibles: 0', self.ejecutar(clases.consultar_vacantes, 'G1'))
+        self.assertIn('No se puede eliminar', self.ejecutar(estudiantes.eliminar_estudiante, 'E1'))
 
     def test_eliminaciones_y_dependencias(self):
-        self.assertIn('eliminado correctamente', self.ejecutar('eliminar_estudiante', 'E1'))
+        self.assertIn('eliminado correctamente', self.ejecutar(estudiantes.eliminar_estudiante, 'E1'))
         self.alta_estudiante()
-        self.assertIn('Error:', self.ejecutar('registrar_pago', 'E1', 'Matricula', 'inf'))
-        self.assertIn('PAG-00001', self.ejecutar('registrar_pago', 'E1', 'Matricula', '0.01'))
-        self.assertIn('No se puede eliminar', self.ejecutar('eliminar_estudiante', 'E1'))
-        self.assertIn('registrado correctamente', self.ejecutar('confirmar_pago', 'PAG-00001'))
-        self.assertIn('ya fue confirmado', self.ejecutar('confirmar_pago', 'PAG-00001'))
-        self.assertIn('No se puede eliminar', self.ejecutar('eliminar_estudiante', 'E1'))
+        self.assertIn('Error:', self.ejecutar(pagos.registrar_pago, 'E1', 'Matricula', 'inf'))
+        self.assertIn('PAG-00001', self.ejecutar(pagos.registrar_pago, 'E1', 'Matricula', '0.01'))
+        self.assertIn('No se puede eliminar', self.ejecutar(estudiantes.eliminar_estudiante, 'E1'))
+        self.assertIn('registrado correctamente', self.ejecutar(pagos.confirmar_pago, 'PAG-00001'))
+        self.assertIn('ya fue confirmado', self.ejecutar(pagos.confirmar_pago, 'PAG-00001'))
+        self.assertIn('No se puede eliminar', self.ejecutar(estudiantes.eliminar_estudiante, 'E1'))
         self.alta_clase()
-        self.assertIn('clases registradas', self.ejecutar('eliminar_curso', 'C1'))
-        self.assertIn('clases asignadas', self.ejecutar('cambiar_estado_docente', 'D1', '2'))
-        self.ejecutar('registrar_curso', 'C2', 'Libre', '1', '14')
-        self.assertIn('eliminado correctamente', self.ejecutar('eliminar_curso', 'C2'))
+        self.assertIn('clases registradas', self.ejecutar(cursos.eliminar_curso, 'C1'))
+        self.assertIn('clases asignadas', self.ejecutar(docentes.cambiar_estado_docente, 'D1', '2'))
+        self.ejecutar(cursos.registrar_curso, 'C2', 'Libre', '1', '14')
+        self.assertIn('eliminado correctamente', self.ejecutar(cursos.eliminar_curso, 'C2'))
 
     def test_notas_exigen_matricula_y_no_se_duplican(self):
         self.alta_clase()
-        self.assertIn('no tiene una matricula activa', self.ejecutar('registrar_nota', 'E1', 'C1'))
-        self.ejecutar('registrar_matricula', 'E1', 'G1')
-        self.assertIn('Error:', self.ejecutar('registrar_nota', 'E1', 'C1', 'nan'))
-        self.assertIn('registrada correctamente', self.ejecutar('registrar_nota', 'E1', 'C1', '20'))
-        self.assertIn('Ya existe una nota', self.ejecutar('registrar_nota', 'E1', 'C1'))
-        self.assertIn('Error:', self.ejecutar('modificar_nota', 'E1', 'C1', '21'))
-        self.assertIn('Promedio: 20.0', self.ejecutar('calcular_promedio_estudiante', 'E1'))
+        self.assertIn('no tiene una matricula activa', self.ejecutar(notas.registrar_nota, 'E1', 'C1'))
+        self.ejecutar(matriculas.registrar_matricula, 'E1', 'G1')
+        self.assertIn('Error:', self.ejecutar(notas.registrar_nota, 'E1', 'C1', 'nan'))
+        self.assertIn('registrada correctamente', self.ejecutar(notas.registrar_nota, 'E1', 'C1', '20'))
+        self.assertIn('Ya existe una nota', self.ejecutar(notas.registrar_nota, 'E1', 'C1'))
+        self.assertIn('Error:', self.ejecutar(notas.modificar_nota, 'E1', 'C1', '21'))
+        self.assertIn('Promedio: 20.0', self.ejecutar(notas.calcular_promedio_estudiante, 'E1'))
 
     def test_entradas_invalidas_no_registran_entidades(self):
         self.assertIn('debe contener 8 digitos', self.alta_estudiante('１２３４５６７８', 'E2'))
-        self.assertIn('entero', self.ejecutar('registrar_estudiante', '12345678', 'E2', *PERSONA[1:], 'Sistemas', '1.5'))
-        self.assertIn('Error:', self.ejecutar('registrar_curso', 'C2', 'POO', 'nan', '1'))
-        self.assertIn('Curso no encontrado', self.ejecutar('buscar_curso', 'C2'))
+        self.assertIn('entero', self.ejecutar(estudiantes.registrar_estudiante, '12345678', 'E2', *PERSONA[1:], 'Sistemas', '1.5'))
+        self.assertIn('Error:', self.ejecutar(cursos.registrar_curso, 'C2', 'POO', 'nan', '1'))
+        self.assertIn('Curso no encontrado', self.ejecutar(cursos.buscar_curso, 'C2'))
         self.alta_clase()
-        self.assertIn('Error:', self.ejecutar('registrar_clase', 'G2', 'C1', 'D1', 'texto'))
-        self.assertIn('Clase no encontrada', self.ejecutar('buscar_clase', 'G2'))
+        self.assertIn('Error:', self.ejecutar(clases.registrar_clase, 'G2', 'C1', 'D1', 'texto'))
+        self.assertIn('Clase no encontrada', self.ejecutar(clases.buscar_clase, 'G2'))

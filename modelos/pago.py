@@ -5,8 +5,8 @@
 from datetime import datetime
 from sys import float_info
 
-from estudiante import Estudiante
-from persona import texto_obligatorio
+from modelos.estudiante import Estudiante
+from modelos.persona import texto_obligatorio
 
 
 class Pago:

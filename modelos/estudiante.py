@@ -2,7 +2,7 @@
 # CLASE 2: ESTUDIANTE
 # Representa a un estudiante universitario.
 # ============================================================
-from persona import Persona, texto_obligatorio, validar_ciclo
+from modelos.persona import Persona, texto_obligatorio, validar_ciclo
 class Estudiante(Persona):
 
     def __init__(

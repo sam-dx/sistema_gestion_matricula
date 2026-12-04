@@ -4,9 +4,9 @@
 # ============================================================
 from datetime import datetime
 
-from clase import Clase
-from estudiante import Estudiante
-from persona import texto_obligatorio
+from modelos.clase import Clase
+from modelos.estudiante import Estudiante
+from modelos.persona import texto_obligatorio
 
 
 class Matricula:

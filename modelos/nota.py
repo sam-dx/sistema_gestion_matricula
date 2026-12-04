@@ -3,8 +3,8 @@
 # Administra las calificaciones de los estudiantes.
 # ============================================================
 
-from curso import Curso
-from estudiante import Estudiante
+from modelos.curso import Curso
+from modelos.estudiante import Estudiante
 
 
 class Nota:

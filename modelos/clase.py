@@ -3,10 +3,10 @@
 # Representa un grupo de un curso universitario.
 # ============================================================
 
-from curso import Curso
-from docente import Docente
-from estudiante import Estudiante
-from persona import texto_obligatorio
+from modelos.curso import Curso
+from modelos.docente import Docente
+from modelos.estudiante import Estudiante
+from modelos.persona import texto_obligatorio
 
 
 class Clase:

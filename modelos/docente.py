@@ -2,7 +2,7 @@
 # CLASE 3: DOCENTE
 # Representa a un docente universitario.
 # ============================================================X
-from persona import Persona, texto_obligatorio
+from modelos.persona import Persona, texto_obligatorio
 class Docente(Persona):
 
     def __init__(

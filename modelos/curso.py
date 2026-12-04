@@ -3,7 +3,7 @@
 # Representa una asignatura del plan de estudios.
 # ============================================================
 
-from persona import texto_obligatorio, validar_ciclo
+from modelos.persona import texto_obligatorio, validar_ciclo
 
 
 class Curso:

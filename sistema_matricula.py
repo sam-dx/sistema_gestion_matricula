@@ -1,1515 +1,337 @@
-# ============================================================
-# SISTEMA DE MATRICULA UNIVERSITARIA
-# Escuela Profesional de Ingenieria de Sistemas
-# Lenguaje: Python
-# Paradigma: Programacion Orientada a Objetos
-# ============================================================
+"""Coordina los registros y las reglas de matricula universitaria."""
 
-from estudiante import Estudiante
-from docente import Docente
-from curso import Curso
-from clase import Clase
-from matricula import Matricula
-from nota import Nota
-from pago import Pago
-from persona import Persona
+from modelos.clase import Clase
+from modelos.curso import Curso
+from modelos.docente import Docente
+from modelos.estudiante import Estudiante
+from modelos.matricula import Matricula
+from modelos.nota import Nota
+from modelos.pago import Pago
+from modelos.persona import Persona
 
-# ============================================================
-# CLASE 9: SISTEMA MATRICULA
-# Administra todos los modulos del sistema.
-# ============================================================
 
 class SistemaMatricula:
 
     def __init__(self):
-
-        # Diccionario de estudiantes.
         self.__estudiantes = {}
-
-        # Diccionario de docentes.
         self.__docentes = {}
-
-        # Diccionario de cursos.
         self.__cursos = {}
-
-        # Diccionario de clases.
         self.__clases = {}
-
-        # Lista de matriculas.
         self.__matriculas = []
-
-        # Lista de notas.
         self.__notas = []
-
-        # Lista de pagos.
         self.__pagos = []
-
-        # Contadores para generar codigos.
         self.__contador_matriculas = 1
         self.__contador_pagos = 1
-
-        # Periodo academico actual.
         self.__periodo = "2026-II"
 
-    # Devuelve el periodo academico.
     @property
     def periodo(self):
         return self.__periodo
 
-    # Modifica el periodo academico.
     def cambiar_periodo(self, nuevo_periodo):
-
         if not isinstance(nuevo_periodo, str) or not nuevo_periodo.strip():
-            print("El periodo no puede estar vacio.")
-            return
-
+            raise ValueError("El periodo no puede estar vacio.")
         self.__periodo = nuevo_periodo.strip()
 
-        print("Periodo academico actualizado.")
+    # Estudiantes
 
-# ============================================================
-# METODOS DE GESTION DE ESTUDIANTES
-# ============================================================
+    def validar_alta_estudiante(self, dni, codigo):
+        if not isinstance(dni, str) or len(dni) != 8 or not dni.isascii() or not dni.isdigit():
+            raise ValueError("El DNI debe contener 8 digitos.")
+        if not codigo:
+            raise ValueError("El codigo universitario es obligatorio.")
+        if codigo in self.__estudiantes:
+            raise ValueError("El codigo universitario ya existe.")
+        if self.buscar_estudiante_dni(dni) is not None:
+            raise ValueError("Ya existe un estudiante con ese DNI.")
 
-    # Registra un nuevo estudiante.
-    def registrar_estudiante(self):
+    def registrar_estudiante(self, dni, codigo, nombres, apellidos, correo, telefono, carrera, ciclo):
+        estudiante = Estudiante(dni, nombres, apellidos, correo, telefono, codigo, carrera, ciclo)
+        self.validar_alta_estudiante(estudiante.dni, estudiante.codigo)
+        self.__estudiantes[estudiante.codigo] = estudiante
 
-        print("\n===== REGISTRAR ESTUDIANTE =====")
+    def buscar_estudiante(self, codigo):
+        return self.__estudiantes.get(codigo)
 
-        try:
-
-            dni = input("DNI: ").strip()
-            codigo = input("Codigo universitario: ").strip()
-
-            if len(dni) != 8 or not dni.isascii() or not dni.isdigit():
-                print("El DNI debe contener 8 digitos.")
-                return
-
-            if not codigo:
-                print("El codigo universitario es obligatorio.")
-                return
-
-            if codigo in self.__estudiantes:
-                print("El codigo universitario ya existe.")
-                return
-
-            for estudiante in self.__estudiantes.values():
-
-                if estudiante.dni == dni:
-                    print("Ya existe un estudiante con ese DNI.")
-                    return
-
-            nombres = input("Nombres: ").strip()
-            apellidos = input("Apellidos: ").strip()
-            correo = input("Correo: ").strip()
-            telefono = input("Telefono: ").strip()
-            carrera = input("Carrera profesional: ").strip()
-
-            try:
-                ciclo = int(input("Ciclo academico: "))
-            except ValueError:
-                print("El ciclo debe ser un numero entero.")
-                return
-
-            estudiante = Estudiante(
-                dni,
-                nombres,
-                apellidos,
-                correo,
-                telefono,
-                codigo,
-                carrera,
-                ciclo
-            )
-
-            self.__estudiantes[codigo] = estudiante
-
-            print("Estudiante registrado correctamente.")
-
-        except ValueError as error:
-
-            print("Error:", error)
-
-    # Busca un estudiante por su codigo.
-    def buscar_estudiante(self):
-
-        codigo = input("Ingrese el codigo universitario: ").strip()
-
-        estudiante = self.__estudiantes.get(codigo)
-
-        if estudiante is not None:
-            estudiante.mostrar_informacion()
-        else:
-            print("Estudiante no encontrado.")
-
-    # Busca un estudiante por su DNI.
-    def buscar_estudiante_dni(self):
-
-        dni = input("Ingrese el DNI: ").strip()
-
+    def buscar_estudiante_dni(self, dni):
         for estudiante in self.__estudiantes.values():
-
             if estudiante.dni == dni:
-                estudiante.mostrar_informacion()
-                return
+                return estudiante
+        return None
 
-        print("No se encontro un estudiante con ese DNI.")
-
-    # Muestra todos los estudiantes registrados.
     def listar_estudiantes(self):
+        return list(self.__estudiantes.values())
 
-        print("\n===== LISTA DE ESTUDIANTES =====")
-
-        if not self.__estudiantes:
-            print("No existen estudiantes registrados.")
-            return
-
-        for estudiante in self.__estudiantes.values():
-            estudiante.mostrar_informacion()
-
-    # Modifica los datos de un estudiante.
-    def modificar_estudiante(self):
-
-        codigo = input("Codigo del estudiante: ").strip()
-
-        estudiante = self.__estudiantes.get(codigo)
-
+    def modificar_estudiante(self, codigo, nombres, apellidos, correo, telefono):
+        estudiante = self.buscar_estudiante(codigo)
         if estudiante is None:
-            print("Estudiante no encontrado.")
-            return
+            raise ValueError("Estudiante no encontrado.")
 
-        print("Deje vacio un campo para mantener su valor actual.")
+        # Valida todos los cambios antes de modificar el registro.
+        datos = Persona(
+            estudiante.dni,
+            estudiante.nombres if nombres == "" else nombres,
+            estudiante.apellidos if apellidos == "" else apellidos,
+            estudiante.correo if correo == "" else correo,
+            estudiante.telefono if telefono == "" else telefono,
+        )
+        estudiante.nombres = datos.nombres
+        estudiante.apellidos = datos.apellidos
+        estudiante.correo = datos.correo
+        estudiante.telefono = datos.telefono
 
-        nombres = input("Nuevos nombres: ").strip()
-        apellidos = input("Nuevos apellidos: ").strip()
-        correo = input("Nuevo correo: ").strip()
-        telefono = input("Nuevo telefono: ").strip()
-
-        try:
-
-            # Valida todos los cambios antes de modificar el registro.
-            datos = Persona(
-                estudiante.dni,
-                nombres or estudiante.nombres,
-                apellidos or estudiante.apellidos,
-                correo or estudiante.correo,
-                telefono or estudiante.telefono,
-            )
-            estudiante.nombres = datos.nombres
-            estudiante.apellidos = datos.apellidos
-            estudiante.correo = datos.correo
-            estudiante.telefono = datos.telefono
-
-            print("Datos actualizados correctamente.")
-
-        except ValueError as error:
-
-            print("Error:", error)
-
-    # Elimina un estudiante sin historial academico.
-    def eliminar_estudiante(self):
-
-        codigo = input("Codigo del estudiante: ").strip()
-
-        estudiante = self.__estudiantes.get(codigo)
-
-        if estudiante is None:
-            print("Estudiante no encontrado.")
-            return
+    def eliminar_estudiante(self, codigo):
+        if self.buscar_estudiante(codigo) is None:
+            raise ValueError("Estudiante no encontrado.")
 
         tiene_historial = any(
             registro.estudiante.codigo == codigo
             for registros in (self.__matriculas, self.__notas, self.__pagos)
             for registro in registros
         )
-
         if tiene_historial:
-            print(
-                "No se puede eliminar: el estudiante tiene "
-                "matriculas, notas o pagos asociados."
-            )
-            return
-
+            raise ValueError("No se puede eliminar: el estudiante tiene matriculas, notas o pagos asociados.")
         del self.__estudiantes[codigo]
 
-        print("Estudiante eliminado correctamente.")
+    # Docentes
 
-    # ============================================================
-    # METODOS DE GESTION DE DOCENTES
-    # ============================================================
-
-    # Registra un docente.
-    def registrar_docente(self):
-
-        print("\n===== REGISTRAR DOCENTE =====")
-
-        dni = input("DNI: ").strip()
-        codigo = input("Codigo del docente: ").strip()
-
-        if len(dni) != 8 or not dni.isascii() or not dni.isdigit():
-            print("El DNI debe tener 8 digitos.")
-            return
-
+    def validar_alta_docente(self, dni, codigo):
+        if not isinstance(dni, str) or len(dni) != 8 or not dni.isascii() or not dni.isdigit():
+            raise ValueError("El DNI debe tener 8 digitos.")
         if not codigo:
-            print("El codigo del docente es obligatorio.")
-            return
-
+            raise ValueError("El codigo del docente es obligatorio.")
         if codigo in self.__docentes:
-            print("El codigo del docente ya existe.")
-            return
+            raise ValueError("El codigo del docente ya existe.")
+        if any(docente.dni == dni for docente in self.__docentes.values()):
+            raise ValueError("Ya existe un docente con ese DNI.")
 
-        for docente in self.__docentes.values():
+    def registrar_docente(self, dni, codigo, nombres, apellidos, correo, telefono, especialidad):
+        docente = Docente(dni, nombres, apellidos, correo, telefono, codigo, especialidad)
+        self.validar_alta_docente(docente.dni, docente.codigo_docente)
+        self.__docentes[docente.codigo_docente] = docente
 
-            if docente.dni == dni:
-                print("Ya existe un docente con ese DNI.")
-                return
-
-        nombres = input("Nombres: ").strip()
-        apellidos = input("Apellidos: ").strip()
-        correo = input("Correo: ").strip()
-        telefono = input("Telefono: ").strip()
-        especialidad = input("Especialidad: ").strip()
-
-        try:
-
-            docente = Docente(
-                dni,
-                nombres,
-                apellidos,
-                correo,
-                telefono,
-                codigo,
-                especialidad
-            )
-
-            self.__docentes[codigo] = docente
-
-            print("Docente registrado correctamente.")
-
-        except ValueError as error:
-
-            print("Error:", error)
-
-        # Muestra todos los docentes.
+    def buscar_docente(self, codigo):
+        return self.__docentes.get(codigo)
 
     def listar_docentes(self):
+        return list(self.__docentes.values())
 
-        print("\n===== LISTA DE DOCENTES =====")
-
-        if not self.__docentes:
-            print("No hay docentes registrados.")
-            return
-
-        for docente in self.__docentes.values():
-            docente.mostrar_informacion()
-
-        # Busca un docente.
-
-    def buscar_docente(self):
-
-        codigo = input("Codigo del docente: ").strip()
-
-        docente = self.__docentes.get(codigo)
-
-        if docente is not None:
-            docente.mostrar_informacion()
-        else:
-            print("Docente no encontrado.")
-
-        # Cambia el estado de un docente.
-
-    def cambiar_estado_docente(self):
-
-        codigo = input("Codigo del docente: ").strip()
-
-        docente = self.__docentes.get(codigo)
-
+    def cambiar_estado_docente(self, codigo, estado):
+        docente = self.buscar_docente(codigo)
         if docente is None:
-            print("Docente no encontrado.")
-            return
+            raise ValueError("Docente no encontrado.")
+        if estado == "INACTIVO" and any(
+            clase.docente.codigo_docente == codigo for clase in self.__clases.values()
+        ):
+            raise ValueError("No se puede desactivar al docente porque tiene clases asignadas.")
+        docente.estado = estado
 
-        print("1. ACTIVAR")
-        print("2. DESACTIVAR")
+    # Cursos y clases
 
-        opcion = input("Seleccione una opcion: ").strip()
-
-        if opcion == "1":
-            docente.estado = "ACTIVO"
-            print("Docente activado.")
-
-        elif opcion == "2":
-
-            tiene_clase = any(
-                clase.docente.codigo_docente == codigo
-                for clase in self.__clases.values()
-            )
-
-            if tiene_clase:
-                print(
-                    "No se puede desactivar al docente porque "
-                    "tiene clases asignadas."
-                )
-                return
-
-            docente.estado = "INACTIVO"
-            print("Docente desactivado.")
-
-        else:
-            print("Opcion incorrecta.")
-
-# ============================================================
-# METODOS DE GESTION DE CURSOS
-# ============================================================
-
-    # Registra un curso.
-    def registrar_curso(self):
-
-        print("\n===== REGISTRAR CURSO =====")
-
-        codigo = input("Codigo del curso: ").strip()
-
+    def validar_codigo_curso(self, codigo):
         if not codigo:
-            print("El codigo es obligatorio.")
-            return
-
+            raise ValueError("El codigo es obligatorio.")
         if codigo in self.__cursos:
-            print("El curso ya existe.")
-            return
+            raise ValueError("El curso ya existe.")
 
-        nombre = input("Nombre del curso: ").strip()
+    def registrar_curso(self, codigo, nombre, creditos, ciclo):
+        curso = Curso(codigo, nombre, creditos, ciclo)
+        self.validar_codigo_curso(curso.codigo)
+        self.__cursos[curso.codigo] = curso
 
-        try:
+    def buscar_curso(self, codigo):
+        return self.__cursos.get(codigo)
 
-            creditos = float(input("Numero de creditos: "))
-            ciclo = int(input("Ciclo recomendado: "))
-
-            curso = Curso(
-                codigo,
-                nombre,
-                creditos,
-                ciclo
-            )
-
-            self.__cursos[codigo] = curso
-
-            print("Curso registrado correctamente.")
-
-        except ValueError as error:
-            print("Error:", error)
-
-    # Lista todos los cursos.
     def listar_cursos(self):
+        return list(self.__cursos.values())
 
-        print("\n===== LISTA DE CURSOS =====")
-
-        if not self.__cursos:
-            print("No hay cursos registrados.")
-            return
-
-        for curso in self.__cursos.values():
-            curso.mostrar_informacion()
-
-    # Busca un curso por su codigo.
-    def buscar_curso(self):
-
-        codigo = input("Codigo del curso: ").strip()
-
-        curso = self.__cursos.get(codigo)
-
-        if curso is not None:
-            curso.mostrar_informacion()
-        else:
-            print("Curso no encontrado.")
-
-    # Elimina un curso sin registros dependientes.
-    def eliminar_curso(self):
-
-        codigo = input("Codigo del curso: ").strip()
-
-        curso = self.__cursos.get(codigo)
-
-        if curso is None:
-            print("Curso no encontrado.")
-            return
-
-        tiene_clases = any(
-            clase.curso.codigo == codigo
-            for clase in self.__clases.values()
-        )
-
-        if tiene_clases:
-            print(
-                "No se puede eliminar el curso porque tiene "
-                "clases registradas."
-            )
-            return
-
+    def eliminar_curso(self, codigo):
+        if self.buscar_curso(codigo) is None:
+            raise ValueError("Curso no encontrado.")
+        if any(clase.curso.codigo == codigo for clase in self.__clases.values()):
+            raise ValueError("No se puede eliminar el curso porque tiene clases registradas.")
         if any(nota.curso.codigo == codigo for nota in self.__notas):
-            print("No se puede eliminar el curso porque tiene notas registradas.")
-            return
-
+            raise ValueError("No se puede eliminar el curso porque tiene notas registradas.")
         del self.__cursos[codigo]
 
-        print("Curso eliminado correctamente.")
-
-# ============================================================
-# METODOS DE GESTION DE CLASES
-# ============================================================
-
-    # Registra una clase.
-    def registrar_clase(self):
-
-        print("\n===== REGISTRAR CLASE =====")
-
-        codigo = input("Codigo de la clase: ").strip()
-
+    def validar_codigo_clase(self, codigo):
         if not codigo:
-            print("El codigo es obligatorio.")
-            return
-
+            raise ValueError("El codigo es obligatorio.")
         if codigo in self.__clases:
-            print("La clase ya existe.")
-            return
+            raise ValueError("La clase ya existe.")
 
-        codigo_curso = input("Codigo del curso: ").strip()
-
-        curso = self.__cursos.get(codigo_curso)
-
-        if curso is None:
-            print("El curso no existe.")
-            return
-
-        codigo_docente = input("Codigo del docente: ").strip()
-
-        docente = self.__docentes.get(codigo_docente)
-
+    def obtener_docente_activo(self, codigo):
+        docente = self.buscar_docente(codigo)
         if docente is None:
-            print("El docente no existe.")
-            return
-
+            raise ValueError("El docente no existe.")
         if docente.estado != "ACTIVO":
-            print("El docente no esta activo.")
-            return
-
-        try:
-
-            capacidad = int(input("Capacidad de estudiantes: "))
-
-            horario = input("Horario: ").strip()
-            aula = input("Aula: ").strip()
-
-            clase = Clase(
-                codigo,
-                curso,
-                docente,
-                capacidad,
-                horario,
-                aula
-            )
-
-            self.__clases[codigo] = clase
-
-            print("Clase registrada correctamente.")
-
-        except ValueError as error:
-            print("Error:", error)
-
-    # Lista todas las clases.
-    def listar_clases(self):
-
-        print("\n===== LISTA DE CLASES =====")
-
-        if not self.__clases:
-            print("No existen clases registradas.")
-            return
-
-        for clase in self.__clases.values():
-            clase.mostrar_informacion()
-
-    # Busca una clase.
-    def buscar_clase(self):
-
-        codigo = input("Codigo de la clase: ").strip()
-
-        clase = self.__clases.get(codigo)
-
-        if clase is not None:
-            clase.mostrar_informacion()
-        else:
-            print("Clase no encontrada.")
-
-    # Consulta las vacantes de una clase.
-    def consultar_vacantes(self):
-
-        codigo = input("Codigo de la clase: ").strip()
-
-        clase = self.__clases.get(codigo)
-
-        if clase is None:
-            print("Clase no encontrada.")
-            return
-
-        print("Curso:", clase.curso.nombre)
-        print("Capacidad:", clase.capacidad)
-        print("Vacantes disponibles:", clase.vacantes_disponibles())
-
-    # Muestra los estudiantes de una clase.
-    def listar_estudiantes_clase(self):
-
-        codigo = input("Codigo de la clase: ").strip()
-
-        clase = self.__clases.get(codigo)
-
-        if clase is None:
-            print("Clase no encontrada.")
-            return
-
-        estudiantes = clase.estudiantes
-
-        print("\n===== ESTUDIANTES DE LA CLASE =====")
-
-        if not estudiantes:
-            print("La clase no tiene estudiantes.")
-            return
-
-        for estudiante in estudiantes:
-
-            print(
-                estudiante.codigo,
-                "-",
-                estudiante.nombre_completo()
-            )
-# ============================================================
-# METODOS DE GESTION DE MATRICULAS
-# ============================================================
-
-    # Matricula a un estudiante en una clase.
-    def registrar_matricula(self):
-
-        print("\n===== REGISTRAR MATRICULA =====")
-
-        codigo_estudiante = input(
-            "Codigo del estudiante: "
-        ).strip()
-
-        estudiante = self.__estudiantes.get(codigo_estudiante)
-
-        if estudiante is None:
-            print("El estudiante no existe.")
-            return
-
-        if estudiante.estado != "ACTIVO":
-            print("El estudiante no esta activo.")
-            return
-
-        codigo_clase = input(
-            "Codigo de la clase: "
-        ).strip()
-
-        clase = self.__clases.get(codigo_clase)
-
-        if clase is None:
-            print("La clase no existe.")
-            return
-
-        # Comprueba si existe una matricula activa duplicada.
-        for matricula in self.__matriculas:
-
-            if (
-                matricula.estudiante.codigo == codigo_estudiante
-                and matricula.clase.codigo == codigo_clase
-                and matricula.periodo == self.__periodo
-                and matricula.estado == "ACTIVA"
-            ):
-
-                print("El estudiante ya esta matriculado en esta clase.")
-                return
-
-        # Comprueba si existe una vacante.
-        if not clase.tiene_vacantes():
-            print("No hay vacantes disponibles.")
-            return
-
-        codigo_matricula = (
-            "MAT-" + str(self.__contador_matriculas).zfill(5)
-        )
-
-        matricula = Matricula(
-            codigo_matricula,
-            estudiante,
-            clase,
-            self.__periodo
-        )
-
-        if not matricula.cambiar_estado("ACTIVA"):
-            return
-
-        self.__matriculas.append(matricula)
-
-        self.__contador_matriculas += 1
-
-        print("Matricula realizada correctamente.")
-        print("Codigo de matricula:", codigo_matricula)
-
-    # Lista todas las matriculas.
-    def listar_matriculas(self):
-
-        print("\n===== LISTA DE MATRICULAS =====")
-
-        if not self.__matriculas:
-            print("No existen matriculas registradas.")
-            return
-
-        for matricula in self.__matriculas:
-            matricula.mostrar_informacion()
-
-    # Busca una matricula por su codigo.
-    def buscar_matricula(self):
-
-        codigo = input("Codigo de matricula: ").strip()
-
-        for matricula in self.__matriculas:
-
-            if matricula.codigo == codigo:
-                matricula.mostrar_informacion()
-                return
-
-        print("Matricula no encontrada.")
-
-    # Anula una matricula.
-    def anular_matricula(self):
-
-        codigo = input("Codigo de matricula: ").strip()
-
-        for matricula in self.__matriculas:
-
-            if matricula.codigo == codigo:
-
-                if matricula.estado != "ACTIVA":
-                    print("La matricula no esta activa.")
-                    return
-
-                if matricula.cambiar_estado("ANULADA"):
-                    print("Matricula anulada correctamente.")
-
-                return
-
-        print("Matricula no encontrada.")
-
-    # Muestra las matriculas de un estudiante.
-    def consultar_matriculas_estudiante(self):
-
-        codigo = input("Codigo del estudiante: ").strip()
-
-        estudiante = self.__estudiantes.get(codigo)
-
-        if estudiante is None:
-            print("Estudiante no encontrado.")
-            return
-
-        print("\n===== HISTORIAL DE MATRICULA =====")
-
-        encontrado = False
-
-        for matricula in self.__matriculas:
-
-            if matricula.estudiante.codigo == codigo:
-
-                matricula.mostrar_informacion()
-
-                encontrado = True
-
-        if not encontrado:
-            print("El estudiante no tiene matriculas registradas.")
-
-# ============================================================
-# METODOS DE GESTION DE NOTAS
-# ============================================================
-
-    # Registra la nota de un estudiante.
-    def registrar_nota(self):
-
-        print("\n===== REGISTRAR NOTA =====")
-
-        codigo_estudiante = input("Codigo del estudiante: ").strip()
-
-        estudiante = self.__estudiantes.get(codigo_estudiante)
-
-        if estudiante is None:
-            print("Estudiante no encontrado.")
-            return
-
-        codigo_curso = input("Codigo del curso: ").strip()
-
-        curso = self.__cursos.get(codigo_curso)
-
+            raise ValueError("El docente no esta activo.")
+        return docente
+
+    def registrar_clase(self, codigo, codigo_curso, codigo_docente, capacidad, horario, aula):
+        curso = self.buscar_curso(codigo_curso)
         if curso is None:
-            print("Curso no encontrado.")
-            return
+            raise ValueError("El curso no existe.")
+        docente = self.obtener_docente_activo(codigo_docente)
+        clase = Clase(codigo, curso, docente, capacidad, horario, aula)
+        self.validar_codigo_clase(clase.codigo)
+        self.__clases[clase.codigo] = clase
 
-        # Comprueba que el estudiante tenga una matricula activa.
-        matriculado = any(
+    def buscar_clase(self, codigo):
+        return self.__clases.get(codigo)
+
+    def listar_clases(self):
+        return list(self.__clases.values())
+
+    # Matriculas
+
+    def obtener_estudiante_activo(self, codigo):
+        estudiante = self.buscar_estudiante(codigo)
+        if estudiante is None:
+            raise ValueError("El estudiante no existe.")
+        if estudiante.estado != "ACTIVO":
+            raise ValueError("El estudiante no esta activo.")
+        return estudiante
+
+    def registrar_matricula(self, codigo_estudiante, codigo_clase):
+        estudiante = self.obtener_estudiante_activo(codigo_estudiante)
+        clase = self.buscar_clase(codigo_clase)
+        if clase is None:
+            raise ValueError("La clase no existe.")
+
+        if any(
+            matricula.estudiante.codigo == codigo_estudiante
+            and matricula.clase.codigo == codigo_clase
+            and matricula.periodo == self.__periodo
+            and matricula.estado == "ACTIVA"
+            for matricula in self.__matriculas
+        ):
+            raise ValueError("El estudiante ya esta matriculado en esta clase.")
+        if not clase.tiene_vacantes():
+            raise ValueError("No hay vacantes disponibles.")
+
+        codigo = f"MAT-{self.__contador_matriculas:05d}"
+        matricula = Matricula(codigo, estudiante, clase, self.__periodo)
+        if not matricula.cambiar_estado("ACTIVA"):
+            return None
+        self.__matriculas.append(matricula)
+        self.__contador_matriculas += 1
+        return matricula
+
+    def listar_matriculas(self):
+        return self.__matriculas.copy()
+
+    def buscar_matricula(self, codigo):
+        for matricula in self.__matriculas:
+            if matricula.codigo == codigo:
+                return matricula
+        return None
+
+    def anular_matricula(self, codigo):
+        matricula = self.buscar_matricula(codigo)
+        if matricula is None:
+            raise ValueError("Matricula no encontrada.")
+        if matricula.estado != "ACTIVA":
+            raise ValueError("La matricula no esta activa.")
+        return matricula.cambiar_estado("ANULADA")
+
+    def consultar_matriculas_estudiante(self, codigo):
+        return [
+            matricula for matricula in self.__matriculas
+            if matricula.estudiante.codigo == codigo
+        ]
+
+    # Notas
+
+    def buscar_nota(self, codigo_estudiante, codigo_curso):
+        for nota in self.__notas:
+            if nota.estudiante.codigo == codigo_estudiante and nota.curso.codigo == codigo_curso:
+                return nota
+        return None
+
+    def validar_alta_nota(self, codigo_estudiante, codigo_curso):
+        if self.buscar_estudiante(codigo_estudiante) is None:
+            raise ValueError("Estudiante no encontrado.")
+        if self.buscar_curso(codigo_curso) is None:
+            raise ValueError("Curso no encontrado.")
+        if not any(
             matricula.estudiante.codigo == codigo_estudiante
             and matricula.clase.curso.codigo == codigo_curso
             and matricula.periodo == self.__periodo
             and matricula.estado == "ACTIVA"
             for matricula in self.__matriculas
-        )
+        ):
+            raise ValueError("El estudiante no tiene una matricula activa en este curso durante el periodo actual.")
+        if self.buscar_nota(codigo_estudiante, codigo_curso) is not None:
+            raise ValueError("Ya existe una nota para este estudiante y curso.")
 
-        if not matriculado:
-            print(
-                "El estudiante no tiene una matricula activa "
-                "en este curso durante el periodo actual."
-            )
-            return
+    def registrar_nota(self, codigo_estudiante, codigo_curso, calificacion):
+        self.validar_alta_nota(codigo_estudiante, codigo_curso)
+        nota = Nota(self.buscar_estudiante(codigo_estudiante), self.buscar_curso(codigo_curso), calificacion)
+        self.__notas.append(nota)
 
-        # Evita registrar dos veces la nota del mismo curso.
-        for nota in self.__notas:
-
-            if (
-                nota.estudiante.codigo == codigo_estudiante
-                and nota.curso.codigo == codigo_curso
-            ):
-
-                print("Ya existe una nota para este estudiante y curso.")
-                return
-
-        try:
-
-            calificacion = float(input("Calificacion de 0 a 20: "))
-
-            nota = Nota(
-                estudiante,
-                curso,
-                calificacion
-            )
-
-            self.__notas.append(nota)
-
-            print("Nota registrada correctamente.")
-
-        except ValueError as error:
-
-            print("Error:", error)
-
-    # Muestra todas las notas.
     def listar_notas(self):
+        return self.__notas.copy()
 
-        print("\n===== REGISTRO DE NOTAS =====")
+    def consultar_notas_estudiante(self, codigo):
+        return [nota for nota in self.__notas if nota.estudiante.codigo == codigo]
 
-        if not self.__notas:
-            print("No existen notas registradas.")
-            return
+    def modificar_nota(self, codigo_estudiante, codigo_curso, calificacion):
+        nota = self.buscar_nota(codigo_estudiante, codigo_curso)
+        if nota is None:
+            raise ValueError("No se encontro la nota solicitada.")
+        nota.actualizar_calificacion(calificacion)
 
-        for nota in self.__notas:
-            nota.mostrar_informacion()
+    def calcular_promedio_estudiante(self, codigo):
+        notas = self.consultar_notas_estudiante(codigo)
+        if not notas:
+            return None, 0
+        return sum(nota.calificacion for nota in notas) / len(notas), len(notas)
 
-    # Consulta las notas de un estudiante.
-    def consultar_notas_estudiante(self):
+    # Pagos
 
-        codigo = input("Codigo del estudiante: ").strip()
-
-        encontrado = False
-
-        for nota in self.__notas:
-
-            if nota.estudiante.codigo == codigo:
-
-                nota.mostrar_informacion()
-
-                encontrado = True
-
-        if not encontrado:
-            print("No se encontraron notas para el estudiante.")
-
-    # Modifica una nota existente.
-    def modificar_nota(self):
-
-        codigo_estudiante = input("Codigo del estudiante: ").strip()
-        codigo_curso = input("Codigo del curso: ").strip()
-
-        for nota in self.__notas:
-
-            if (
-                nota.estudiante.codigo == codigo_estudiante
-                and nota.curso.codigo == codigo_curso
-            ):
-
-                try:
-
-                    nueva_nota = float(
-                        input("Ingrese la nueva calificacion: ")
-                    )
-
-                    nota.actualizar_calificacion(nueva_nota)
-
-                    print("Nota actualizada correctamente.")
-
-                except ValueError as error:
-
-                    print("Error:", error)
-
-                return
-
-        print("No se encontro la nota solicitada.")
-
-    # Calcula el promedio de notas de un estudiante.
-    def calcular_promedio_estudiante(self):
-
-        codigo = input("Codigo del estudiante: ").strip()
-
-        estudiante = self.__estudiantes.get(codigo)
-
+    def registrar_pago(self, codigo_estudiante, concepto, monto):
+        estudiante = self.buscar_estudiante(codigo_estudiante)
         if estudiante is None:
-            print("Estudiante no encontrado.")
-            return
+            raise ValueError("Estudiante no encontrado.")
+        codigo = f"PAG-{self.__contador_pagos:05d}"
+        pago = Pago(codigo, estudiante, concepto, monto)
+        self.__pagos.append(pago)
+        self.__contador_pagos += 1
+        return pago
 
-        notas_estudiante = [
-            nota.calificacion
-            for nota in self.__notas
-            if nota.estudiante.codigo == codigo
-        ]
-
-        if not notas_estudiante:
-            print("El estudiante no tiene notas registradas.")
-            return
-
-        promedio = sum(notas_estudiante) / len(notas_estudiante)
-
-        print("Estudiante:", estudiante.nombre_completo())
-        print("Cantidad de notas:", len(notas_estudiante))
-        print("Promedio:", round(promedio, 2))
-
-        if promedio >= 11:
-            print("Resultado general: APROBADO")
-        else:
-            print("Resultado general: DESAPROBADO")
-
-# ============================================================
-# METODOS DE GESTION DE PAGOS
-# ============================================================
-
-    # Registra un pago.
-    def registrar_pago(self):
-
-        print("\n===== REGISTRAR PAGO =====")
-
-        codigo_estudiante = input("Codigo del estudiante: ").strip()
-
-        estudiante = self.__estudiantes.get(codigo_estudiante)
-
-        if estudiante is None:
-            print("Estudiante no encontrado.")
-            return
-
-        concepto = input("Concepto del pago: ").strip()
-
-        try:
-
-            monto = float(input("Monto en soles: "))
-
-            codigo_pago = "PAG-" + str(self.__contador_pagos).zfill(5)
-
-            pago = Pago(
-                codigo_pago,
-                estudiante,
-                concepto,
-                monto
-            )
-
-            self.__pagos.append(pago)
-
-            self.__contador_pagos += 1
-
-            print("Pago registrado.")
-            print("Codigo de pago:", codigo_pago)
-
-        except ValueError as error:
-
-            print("Error:", error)
-
-    # Confirma un pago registrado.
-    def confirmar_pago(self):
-
-        codigo = input("Codigo de pago: ").strip()
-
+    def confirmar_pago(self, codigo):
         for pago in self.__pagos:
-
             if pago.codigo == codigo:
-
                 pago.confirmar_pago()
-
                 return
+        raise ValueError("Pago no encontrado.")
 
-        print("Pago no encontrado.")
-
-    # Lista todos los pagos.
     def listar_pagos(self):
+        return self.__pagos.copy()
 
-        print("\n===== LISTA DE PAGOS =====")
-
-        if not self.__pagos:
-            print("No hay pagos registrados.")
-            return
-
-        for pago in self.__pagos:
-            pago.mostrar_informacion()
-
-    # Calcula los pagos pendientes de un estudiante.
-    def consultar_deuda(self):
-
-        codigo = input("Codigo del estudiante: ").strip()
-
-        estudiante = self.__estudiantes.get(codigo)
-
-        if estudiante is None:
-            print("Estudiante no encontrado.")
-            return
-
-        deuda = 0
-
-        for pago in self.__pagos:
-
-            if (
-                pago.estudiante.codigo == codigo
-                and pago.estado == "PENDIENTE"
-            ):
-
-                deuda += pago.monto
-
-        print("Estudiante:", estudiante.nombre_completo())
-        print("Deuda pendiente: S/.", format(deuda, ".2f"))
-
-# ============================================================
-# METODOS DE REPORTES
-# ============================================================
-
-    # Muestra un resumen general del sistema.
-    def reporte_general(self):
-
-        print("\n========== REPORTE GENERAL ==========")
-
-        print("Periodo academico:", self.__periodo)
-
-        print("Total de estudiantes:", len(self.__estudiantes))
-        print("Total de docentes:", len(self.__docentes))
-        print("Total de cursos:", len(self.__cursos))
-        print("Total de clases:", len(self.__clases))
-
-        matriculas_activas = sum(
-            1
-            for matricula in self.__matriculas
-            if matricula.estado == "ACTIVA"
+    def consultar_deuda(self, codigo):
+        return sum(
+            pago.monto for pago in self.__pagos
+            if pago.estudiante.codigo == codigo and pago.estado == "PENDIENTE"
         )
 
-        matriculas_anuladas = sum(
-            1
-            for matricula in self.__matriculas
-            if matricula.estado == "ANULADA"
-        )
-
-        print("Matriculas activas:", matriculas_activas)
-        print("Matriculas anuladas:", matriculas_anuladas)
-
-        print("Total de notas:", len(self.__notas))
-        print("Total de pagos:", len(self.__pagos))
-
-    # Reporte de vacantes por clase.
-    def reporte_vacantes(self):
-
-        print("\n========== REPORTE DE VACANTES ==========")
-
-        if not self.__clases:
-            print("No hay clases registradas.")
-            return
-
-        for clase in self.__clases.values():
-
-            print("\nClase:", clase.codigo)
-            print("Curso:", clase.curso.nombre)
-            print("Capacidad:", clase.capacidad)
-            print("Ocupadas:", len(clase.estudiantes))
-            print("Disponibles:", clase.vacantes_disponibles())
-
-    # Reporte de estudiantes aprobados.
-    def reporte_aprobados(self):
-
-        print("\n========== ESTUDIANTES APROBADOS ==========")
-
-        if not self.__notas:
-            print("No existen notas registradas.")
-            return
-
-        for nota in self.__notas:
-
-            if nota.esta_aprobado():
-
-                print(
-                    nota.estudiante.codigo,
-                    "-",
-                    nota.estudiante.nombre_completo(),
-                    "-",
-                    nota.curso.nombre,
-                    "-",
-                    nota.calificacion
-                )
-
-    # Reporte de estudiantes desaprobados.
-    def reporte_desaprobados(self):
-
-        print("\n========== ESTUDIANTES DESAPROBADOS ==========")
-
-        if not self.__notas:
-            print("No existen notas registradas.")
-            return
-
-        for nota in self.__notas:
-
-            if not nota.esta_aprobado():
-
-                print(
-                    nota.estudiante.codigo,
-                    "-",
-                    nota.estudiante.nombre_completo(),
-                    "-",
-                    nota.curso.nombre,
-                    "-",
-                    nota.calificacion
-                )
-
-    # Calcula los ingresos de los pagos confirmados.
-    def reporte_ingresos(self):
-
-        print("\n========== REPORTE DE INGRESOS ==========")
-
-        total = sum(
-            pago.monto
-            for pago in self.__pagos
-            if pago.estado == "PAGADO"
-        )
-
-        pendientes = sum(
-            pago.monto
-            for pago in self.__pagos
-            if pago.estado == "PENDIENTE"
-        )
-
-        print("Ingresos registrados: S/.", format(total, ".2f"))
-
-        print(
-            "Pagos pendientes: S/.",
-            format(pendientes, ".2f")
-        )
-
-# ============================================================
-# SUBMENU DE ESTUDIANTES
-# ============================================================
-
-    # Presenta las operaciones de estudiantes.
-    def menu_estudiantes(self):
-
-        while True:
-
-            print("\n========== MENU ESTUDIANTES ==========")
-            print("1. Registrar estudiante")
-            print("2. Buscar por codigo")
-            print("3. Buscar por DNI")
-            print("4. Listar estudiantes")
-            print("5. Modificar estudiante")
-            print("6. Eliminar estudiante")
-            print("0. Regresar")
-
-            opcion = input("Seleccione una opcion: ").strip()
-
-            if opcion == "1":
-                self.registrar_estudiante()
-
-            elif opcion == "2":
-                self.buscar_estudiante()
-
-            elif opcion == "3":
-                self.buscar_estudiante_dni()
-
-            elif opcion == "4":
-                self.listar_estudiantes()
-
-            elif opcion == "5":
-                self.modificar_estudiante()
-
-            elif opcion == "6":
-                self.eliminar_estudiante()
-
-            elif opcion == "0":
-                break
-
-            else:
-                print("Opcion incorrecta.")
-
-# ============================================================
-# SUBMENU DE DOCENTES
-# ============================================================
-
-    # Presenta las operaciones de docentes.
-    def menu_docentes(self):
-
-        while True:
-
-            print("\n========== MENU DOCENTES ==========")
-            print("1. Registrar docente")
-            print("2. Buscar docente")
-            print("3. Listar docentes")
-            print("4. Cambiar estado del docente")
-            print("0. Regresar")
-
-            opcion = input("Seleccione una opcion: ").strip()
-
-            if opcion == "1":
-                self.registrar_docente()
-
-            elif opcion == "2":
-                self.buscar_docente()
-
-            elif opcion == "3":
-                self.listar_docentes()
-
-            elif opcion == "4":
-                self.cambiar_estado_docente()
-
-            elif opcion == "0":
-                break
-
-            else:
-                print("Opcion incorrecta.")
-
-# ============================================================
-# SUBMENU DE CURSOS
-# ============================================================
-
-    # Presenta las operaciones de cursos.
-    def menu_cursos(self):
-
-        while True:
-
-            print("\n========== MENU CURSOS ==========")
-            print("1. Registrar curso")
-            print("2. Buscar curso")
-            print("3. Listar cursos")
-            print("4. Eliminar curso")
-            print("0. Regresar")
-
-            opcion = input("Seleccione una opcion: ").strip()
-
-            if opcion == "1":
-                self.registrar_curso()
-
-            elif opcion == "2":
-                self.buscar_curso()
-
-            elif opcion == "3":
-                self.listar_cursos()
-
-            elif opcion == "4":
-                self.eliminar_curso()
-
-            elif opcion == "0":
-                break
-
-            else:
-                print("Opcion incorrecta.")
-
-# ============================================================
-# SUBMENU DE CLASES
-# ============================================================
-
-    # Presenta las operaciones de clases.
-    def menu_clases(self):
-
-        while True:
-
-            print("\n========== MENU CLASES ==========")
-            print("1. Registrar clase")
-            print("2. Buscar clase")
-            print("3. Listar clases")
-            print("4. Consultar vacantes")
-            print("5. Listar estudiantes de una clase")
-            print("0. Regresar")
-
-            opcion = input("Seleccione una opcion: ").strip()
-
-            if opcion == "1":
-                self.registrar_clase()
-
-            elif opcion == "2":
-                self.buscar_clase()
-
-            elif opcion == "3":
-                self.listar_clases()
-
-            elif opcion == "4":
-                self.consultar_vacantes()
-
-            elif opcion == "5":
-                self.listar_estudiantes_clase()
-
-            elif opcion == "0":
-                break
-
-            else:
-                print("Opcion incorrecta.")
-
-# ============================================================
-# SUBMENU DE MATRICULAS
-# ============================================================
-
-    # Presenta las operaciones de matricula.
-    def menu_matriculas(self):
-
-        while True:
-
-            print("\n========== MENU MATRICULAS ==========")
-            print("1. Registrar matricula")
-            print("2. Buscar matricula")
-            print("3. Listar matriculas")
-            print("4. Anular matricula")
-            print("5. Consultar historial del estudiante")
-            print("0. Regresar")
-
-            opcion = input("Seleccione una opcion: ").strip()
-
-            if opcion == "1":
-                self.registrar_matricula()
-
-            elif opcion == "2":
-                self.buscar_matricula()
-
-            elif opcion == "3":
-                self.listar_matriculas()
-
-            elif opcion == "4":
-                self.anular_matricula()
-
-            elif opcion == "5":
-                self.consultar_matriculas_estudiante()
-
-            elif opcion == "0":
-                break
-
-            else:
-                print("Opcion incorrecta.")
-
-# ============================================================
-# SUBMENU DE NOTAS
-# ============================================================
-
-    # Presenta las operaciones de notas.
-    def menu_notas(self):
-
-        while True:
-
-            print("\n========== MENU NOTAS ==========")
-            print("1. Registrar nota")
-            print("2. Listar notas")
-            print("3. Consultar notas de estudiante")
-            print("4. Modificar nota")
-            print("5. Calcular promedio")
-            print("6. Reporte de aprobados")
-            print("7. Reporte de desaprobados")
-            print("0. Regresar")
-
-            opcion = input("Seleccione una opcion: ").strip()
-
-            if opcion == "1":
-                self.registrar_nota()
-
-            elif opcion == "2":
-                self.listar_notas()
-
-            elif opcion == "3":
-                self.consultar_notas_estudiante()
-
-            elif opcion == "4":
-                self.modificar_nota()
-
-            elif opcion == "5":
-                self.calcular_promedio_estudiante()
-
-            elif opcion == "6":
-                self.reporte_aprobados()
-
-            elif opcion == "7":
-                self.reporte_desaprobados()
-
-            elif opcion == "0":
-                break
-
-            else:
-                print("Opcion incorrecta.")
-# ============================================================
-# SUBMENU DE PAGOS
-# ============================================================
-
-    # Presenta las operaciones de pagos.
-    def menu_pagos(self):
-
-        while True:
-
-            print("\n========== MENU PAGOS ==========")
-            print("1. Registrar pago")
-            print("2. Confirmar pago")
-            print("3. Listar pagos")
-            print("4. Consultar deuda")
-            print("5. Reporte de ingresos")
-            print("0. Regresar")
-
-            opcion = input("Seleccione una opcion: ").strip()
-
-            if opcion == "1":
-                self.registrar_pago()
-
-            elif opcion == "2":
-                self.confirmar_pago()
-
-            elif opcion == "3":
-                self.listar_pagos()
-
-            elif opcion == "4":
-                self.consultar_deuda()
-
-            elif opcion == "5":
-                self.reporte_ingresos()
-
-            elif opcion == "0":
-                break
-
-            else:
-                print("Opcion incorrecta.")
-
-# ============================================================
-# SUBMENU DE REPORTES
-# ============================================================
-
-    # Presenta los reportes del sistema.
-    def menu_reportes(self):
-
-        while True:
-
-            print("\n========== MENU REPORTES ==========")
-            print("1. Reporte general")
-            print("2. Reporte de vacantes")
-            print("3. Reporte de aprobados")
-            print("4. Reporte de desaprobados")
-            print("5. Reporte de ingresos")
-            print("0. Regresar")
-
-            opcion = input("Seleccione una opcion: ").strip()
-
-            if opcion == "1":
-                self.reporte_general()
-
-            elif opcion == "2":
-                self.reporte_vacantes()
-
-            elif opcion == "3":
-                self.reporte_aprobados()
-
-            elif opcion == "4":
-                self.reporte_desaprobados()
-
-            elif opcion == "5":
-                self.reporte_ingresos()
-
-            elif opcion == "0":
-                break
-
-            else:
-                print("Opcion incorrecta.")
-
-# ============================================================
-# MENU PRINCIPAL
-# ============================================================
-
-    # Ejecuta el sistema de matricula.
-    def ejecutar(self):
-
-        while True:
-
-            print("\n")
-            print("==============================================")
-            print("     SISTEMA DE MATRICULA UNIVERSITARIA")
-            print("     ESCUELA PROFESIONAL DE INGENIERIA")
-            print("==============================================")
-
-            print("Periodo academico:", self.__periodo)
-
-            print("\n1. Gestion de estudiantes")
-            print("2. Gestion de docentes")
-            print("3. Gestion de cursos")
-            print("4. Gestion de clases")
-            print("5. Gestion de matriculas")
-            print("6. Gestion de notas")
-            print("7. Gestion de pagos")
-            print("8. Reportes")
-            print("9. Cambiar periodo academico")
-            print("0. Salir")
-
-            opcion = input("\nSeleccione una opcion: ").strip()
-
-            if opcion == "1":
-                self.menu_estudiantes()
-
-            elif opcion == "2":
-                self.menu_docentes()
-
-            elif opcion == "3":
-                self.menu_cursos()
-
-            elif opcion == "4":
-                self.menu_clases()
-
-            elif opcion == "5":
-                self.menu_matriculas()
-
-            elif opcion == "6":
-                self.menu_notas()
-
-            elif opcion == "7":
-                self.menu_pagos()
-
-            elif opcion == "8":
-                self.menu_reportes()
-
-            elif opcion == "9":
-
-                nuevo_periodo = input(
-                    "Ingrese el nuevo periodo academico: "
-                )
-
-                self.cambiar_periodo(nuevo_periodo)
-
-            elif opcion == "0":
-
-                print("\nCerrando el sistema de matricula...")
-                print("Gracias por utilizar el programa.")
-
-                break
-
-            else:
-
-                print("Opcion incorrecta. Intente nuevamente.")
-
-# ============================================================
-# PROGRAMA PRINCIPAL
-# Punto de entrada de la aplicacion.
-# ============================================================
-
-if __name__ == "__main__":
-
-    sistema = SistemaMatricula()
-
-    try:
-        sistema.ejecutar()
-    except (EOFError, KeyboardInterrupt):
-        print("\nEntrada interrumpida. Cerrando el sistema de matricula.")
-
-
-
+    # Datos para reportes
+
+    def resumen_general(self):
+        return {
+            "Periodo academico": self.__periodo,
+            "Total de estudiantes": len(self.__estudiantes),
+            "Total de docentes": len(self.__docentes),
+            "Total de cursos": len(self.__cursos),
+            "Total de clases": len(self.__clases),
+            "Matriculas activas": sum(m.estado == "ACTIVA" for m in self.__matriculas),
+            "Matriculas anuladas": sum(m.estado == "ANULADA" for m in self.__matriculas),
+            "Total de notas": len(self.__notas),
+            "Total de pagos": len(self.__pagos),
+        }
+
+    def calcular_ingresos(self):
+        ingresos = sum(pago.monto for pago in self.__pagos if pago.estado == "PAGADO")
+        pendientes = sum(pago.monto for pago in self.__pagos if pago.estado == "PENDIENTE")
+        return ingresos, pendientes
