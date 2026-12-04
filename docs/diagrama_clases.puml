@@ -1,0 +1,217 @@
+@startuml
+title Sistema de Matrícula Universitaria
+allowmixing
+skinparam classAttributeIconSize 0
+hide empty members
+
+class SistemaMatricula {
+  - __archivo_datos : str | Path | None
+  - __estudiantes : dict[str, Estudiante]
+  - __docentes : dict[str, Docente]
+  - __cursos : dict[str, Curso]
+  - __clases : dict[tuple[str, str], Clase]
+  - __matriculas : list[Matricula]
+  - __notas : list[Nota]
+  - __pagos : list[Pago]
+  - __contador_matriculas : int
+  - __contador_pagos : int
+  - __periodo : str
+  + periodo : str {readOnly}
+  + __init__(archivo_datos : str | Path | None = None)
+  + cambiar_periodo(nuevo_periodo : str) : None
+  + registrar_clase(codigo : str, codigo_curso : str, codigo_docente : str, capacidad : int, horario : str, aula : str) : None
+  + buscar_clase(codigo : str) : Clase | None
+  + registrar_matricula(codigo_estudiante : str, codigo_clase : str) : Matricula | None
+  + anular_matricula(codigo : str) : bool
+  + registrar_nota(codigo_estudiante : str, codigo_curso : str, calificacion : int | float) : None
+  + modificar_nota(codigo_estudiante : str, codigo_curso : str, calificacion : int | float) : None
+  + calcular_promedio_estudiante(codigo : str) : tuple[float | None, int]
+  + registrar_pago(codigo_estudiante : str, concepto : str, monto : int | float) : Pago
+  + confirmar_pago(codigo : str) : None
+  + resumen_general() : dict[str, str | int]
+  - __guardar() : None
+  - __validar_matricula_para_nota(codigo_estudiante : str, codigo_curso : str) : None
+}
+
+package "modelos/" as Modelos {
+  class Persona {
+    - __dni : str
+    - __nombres : str
+    - __apellidos : str
+    - __correo : str
+    - __telefono : str
+    + dni : str
+    + nombres : str
+    + apellidos : str
+    + correo : str
+    + telefono : str
+    + nombre_completo() : str
+    + mostrar_informacion() : None
+  }
+
+  class Estudiante {
+    - __codigo : str
+    - __carrera : str
+    - __ciclo : int
+    - __estado : str
+    + codigo : str {readOnly}
+    + carrera : str {readOnly}
+    + ciclo : int {readOnly}
+    + estado : str
+    + actualizar_ciclo(nuevo_ciclo : int) : None
+    + mostrar_informacion() : None
+  }
+
+  class Docente {
+    - __codigo_docente : str
+    - __especialidad : str
+    - __estado : str
+    + codigo_docente : str {readOnly}
+    + especialidad : str {readOnly}
+    + estado : str
+    + mostrar_informacion() : None
+  }
+
+  class Curso {
+    - __codigo : str
+    - __nombre : str
+    - __creditos : int | float
+    - __ciclo : int
+    + codigo : str {readOnly}
+    + nombre : str {readOnly}
+    + creditos : int | float {readOnly}
+    + ciclo : int {readOnly}
+    + mostrar_informacion() : None
+  }
+
+  class Clase {
+    - __codigo : str
+    - __curso : Curso
+    - __docente : Docente
+    - __capacidad : int
+    - __horario : str
+    - __aula : str
+    - __periodo : str
+    - __estudiantes : list[Estudiante]
+    + codigo : str {readOnly}
+    + curso : Curso {readOnly}
+    + docente : Docente {readOnly}
+    + capacidad : int {readOnly}
+    + horario : str {readOnly}
+    + aula : str {readOnly}
+    + periodo : str {readOnly}
+    + estudiantes : list[Estudiante] {readOnly}
+    + vacantes_disponibles() : int
+    + tiene_vacantes() : bool
+    + estudiante_matriculado(codigo_estudiante : str) : bool
+    + agregar_estudiante(estudiante : Estudiante, *, informar : bool = True) : bool
+    + retirar_estudiante(codigo_estudiante : str) : bool
+    + mostrar_informacion() : None
+  }
+
+  class Matricula {
+    - __codigo : str
+    - __estudiante : Estudiante
+    - __clase : Clase
+    - __periodo : str
+    - __fecha : datetime
+    - __estado : str
+    + codigo : str {readOnly}
+    + estudiante : Estudiante {readOnly}
+    + clase : Clase {readOnly}
+    + periodo : str {readOnly}
+    + fecha : datetime {readOnly}
+    + estado : str {readOnly}
+    + cambiar_estado(nuevo_estado : str) : bool
+    + mostrar_informacion() : None
+  }
+
+  class Nota {
+    - __estudiante : Estudiante
+    - __curso : Curso
+    - __periodo : str
+    - __calificacion : int | float
+    + estudiante : Estudiante {readOnly}
+    + curso : Curso {readOnly}
+    + periodo : str {readOnly}
+    + calificacion : int | float {readOnly}
+    + actualizar_calificacion(valor : int | float) : None
+    + esta_aprobado() : bool
+    + resultado() : str
+    + mostrar_informacion() : None
+  }
+
+  class Pago {
+    - __codigo : str
+    - __estudiante : Estudiante
+    - __concepto : str
+    - __monto : int | float
+    - __periodo : str
+    - __fecha : datetime
+    - __estado : str
+    + codigo : str {readOnly}
+    + estudiante : Estudiante {readOnly}
+    + concepto : str {readOnly}
+    + monto : int | float {readOnly}
+    + periodo : str {readOnly}
+    + fecha : datetime {readOnly}
+    + estado : str {readOnly}
+    + confirmar_pago() : None
+    + mostrar_informacion() : None
+  }
+}
+
+artifact "persistencia.py" as Persistencia <<módulo>>
+artifact "modelos/periodo.py" as Periodo <<módulo>>
+artifact "data/datos.json" as Datos <<archivo>>
+
+Persona <|-- Estudiante
+Persona <|-- Docente
+
+SistemaMatricula "0..1" --> "0..*" Estudiante : registra
+SistemaMatricula "0..1" --> "0..*" Docente : registra
+SistemaMatricula "0..1" --> "0..*" Curso : registra
+SistemaMatricula "0..1" --> "0..*" Clase : coordina
+SistemaMatricula "0..1" --> "0..*" Matricula : coordina
+SistemaMatricula "0..1" --> "0..*" Nota : coordina
+SistemaMatricula "0..1" --> "0..*" Pago : coordina
+
+Clase "0..*" --> "1" Curso
+Clase "0..*" --> "1" Docente
+Clase "0..*" --> "0..*" Estudiante : ocupa vacantes
+Matricula "0..*" --> "1" Clase
+Matricula "0..*" --> "1" Estudiante
+Nota "0..*" --> "1" Estudiante
+Nota "0..*" --> "1" Curso
+Pago "0..*" --> "1" Estudiante
+
+SistemaMatricula ..> Persistencia : cargar_datos / guardar_datos
+Persistencia ..> Modelos : reconstruye objetos
+Persistencia ..> Datos : lee y reemplaza
+SistemaMatricula ..> Periodo : validar_periodo
+Clase ..> Periodo
+Matricula ..> Periodo
+Nota ..> Periodo
+Pago ..> Periodo
+
+note right of Clase
+  Clave en el sistema: (periodo, código).
+  La cantidad de ocupantes no supera la capacidad.
+end note
+
+note right of Matricula
+  El periodo es el mismo que el de la clase.
+  En el sistema, solo ACTIVA ocupa una vacante.
+end note
+
+note right of Nota
+  Una por estudiante, curso y periodo.
+  El sistema requiere matrícula activa al guardarla
+  o editarla. La anulación conserva la nota.
+end note
+
+legend bottom
+  + público  |  - privado  |  {readOnly} propiedad sin setter
+  Los tipos describen los valores del código Python.
+endlegend
+@enduml
