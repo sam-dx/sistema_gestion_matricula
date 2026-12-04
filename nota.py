@@ -3,6 +3,10 @@
 # Administra las calificaciones de los estudiantes.
 # ============================================================
 
+from curso import Curso
+from estudiante import Estudiante
+
+
 class Nota:
 
     def __init__(
@@ -12,9 +16,10 @@ class Nota:
         calificacion
     ):
 
+        if not isinstance(estudiante, Estudiante) or not isinstance(curso, Curso):
+            raise ValueError("La nota requiere un estudiante y un curso validos.")
         self.__estudiante = estudiante
         self.__curso = curso
-        self.__calificacion = 0
 
         self.actualizar_calificacion(calificacion)
 
@@ -42,7 +47,7 @@ class Nota:
         if isinstance(valor, bool):
             raise ValueError("La nota debe ser numerica.")
 
-        if valor < 0 or valor > 20:
+        if not 0 <= valor <= 20:
             raise ValueError("La nota debe estar entre 0 y 20.")
 
         self.__calificacion = valor

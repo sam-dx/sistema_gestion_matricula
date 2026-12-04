@@ -3,6 +3,12 @@
 # Registra los pagos administrativos.
 # ============================================================
 from datetime import datetime
+from sys import float_info
+
+from estudiante import Estudiante
+from persona import texto_obligatorio
+
+
 class Pago:
 
     def __init__(
@@ -13,15 +19,16 @@ class Pago:
         monto
     ):
 
-        self.__codigo = codigo
+        self.__codigo = texto_obligatorio(codigo, "Codigo del pago")
+        if not isinstance(estudiante, Estudiante):
+            raise ValueError("El pago requiere un estudiante valido.")
+        if type(monto) not in (int, float) or not 0 < monto <= float_info.max:
+            raise ValueError("El monto debe ser un numero finito mayor que cero.")
         self.__estudiante = estudiante
-        self.__concepto = concepto
+        self.__concepto = texto_obligatorio(concepto, "Concepto del pago")
         self.__monto = monto
         self.__fecha = datetime.now()
         self.__estado = "PENDIENTE"
-
-        if monto <= 0:
-            raise ValueError("El monto debe ser mayor que cero.")
 
     # Devuelve el codigo del pago.
     @property
@@ -45,6 +52,10 @@ class Pago:
 
     # Confirma el pago registrado.
     def confirmar_pago(self):
+
+        if self.__estado == "PAGADO":
+            print("El pago ya fue confirmado.")
+            return
 
         self.__estado = "PAGADO"
 

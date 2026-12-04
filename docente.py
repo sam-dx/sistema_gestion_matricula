@@ -2,7 +2,7 @@
 # CLASE 3: DOCENTE
 # Representa a un docente universitario.
 # ============================================================X
-from persona import Persona
+from persona import Persona, texto_obligatorio
 class Docente(Persona):
 
     def __init__(
@@ -26,9 +26,9 @@ class Docente(Persona):
         )
 
         # Atributos propios del docente.
-        self.__codigo_docente = codigo_docente
-        self.__especialidad = especialidad
-        self.__estado = "ACTIVO"
+        self.__codigo_docente = texto_obligatorio(codigo_docente, "Codigo del docente")
+        self.__especialidad = texto_obligatorio(especialidad, "Especialidad")
+        self.estado = "ACTIVO"
 
     # Devuelve el codigo del docente.
     @property

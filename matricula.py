@@ -3,6 +3,12 @@
 # Registra la matricula de un estudiante en una clase.
 # ============================================================
 from datetime import datetime
+
+from clase import Clase
+from estudiante import Estudiante
+from persona import texto_obligatorio
+
+
 class Matricula:
 
     def __init__(
@@ -13,10 +19,12 @@ class Matricula:
         periodo
     ):
 
-        self.__codigo = codigo
+        self.__codigo = texto_obligatorio(codigo, "Codigo de matricula")
+        if not isinstance(estudiante, Estudiante) or not isinstance(clase, Clase):
+            raise ValueError("La matricula requiere un estudiante y una clase validos.")
         self.__estudiante = estudiante
         self.__clase = clase
-        self.__periodo = periodo
+        self.__periodo = texto_obligatorio(periodo, "Periodo academico")
         self.__fecha = datetime.now()
         self.__estado = "PENDIENTE"
 
@@ -48,16 +56,19 @@ class Matricula:
     # Cambia el estado de la matricula.
     def cambiar_estado(self, nuevo_estado):
 
-        estados_validos = [
-            "PENDIENTE",
-            "ACTIVA",
-            "ANULADA"
-        ]
-
-        if nuevo_estado in estados_validos:
-            self.__estado = nuevo_estado
-        else:
+        if nuevo_estado not in ("PENDIENTE", "ACTIVA", "ANULADA"):
             raise ValueError("Estado de matricula no valido.")
+
+        if self.__estado == "PENDIENTE" and nuevo_estado == "ACTIVA":
+            cambio_realizado = self.__clase.agregar_estudiante(self.__estudiante)
+        elif self.__estado == "ACTIVA" and nuevo_estado == "ANULADA":
+            cambio_realizado = self.__clase.retirar_estudiante(self.__estudiante.codigo)
+        else:
+            return False
+
+        if cambio_realizado:
+            self.__estado = nuevo_estado
+        return cambio_realizado
 
     # Muestra la informacion de la matricula.
     def mostrar_informacion(self):

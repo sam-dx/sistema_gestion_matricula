@@ -4,16 +4,30 @@
 # Representa los datos generales de una persona.
 # ============================================================
 
+import re
+
+
+def texto_obligatorio(valor, campo):
+    if not isinstance(valor, str) or not valor.strip():
+        raise ValueError(f"{campo}: ingrese un texto obligatorio.")
+    return valor.strip()
+
+
+def validar_ciclo(valor):
+    if type(valor) is not int or not 1 <= valor <= 14:
+        raise ValueError("El ciclo debe ser un entero entre 1 y 14.")
+
+
 class Persona:
 
     def __init__(self, dni, nombres, apellidos, correo, telefono):
 
         # Atributos privados de la persona.
-        self.__dni = dni
-        self.__nombres = nombres
-        self.__apellidos = apellidos
-        self.__correo = correo
-        self.__telefono = telefono
+        self.dni = dni
+        self.nombres = nombres
+        self.apellidos = apellidos
+        self.correo = correo
+        self.telefono = telefono
 
     # Devuelve el DNI de la persona.
     @property
@@ -23,7 +37,7 @@ class Persona:
     # Modifica el DNI de la persona.
     @dni.setter
     def dni(self, valor):
-        if valor.isdigit() and len(valor) == 8:
+        if isinstance(valor, str) and re.fullmatch(r"[0-9]{8}", valor):
             self.__dni = valor
         else:
             raise ValueError("El DNI debe tener 8 digitos.")
@@ -36,10 +50,7 @@ class Persona:
     # Modifica los nombres.
     @nombres.setter
     def nombres(self, valor):
-        if valor.strip():
-            self.__nombres = valor
-        else:
-            raise ValueError("Los nombres no pueden estar vacios.")
+        self.__nombres = texto_obligatorio(valor, "Nombres")
 
     # Devuelve los apellidos.
     @property
@@ -49,10 +60,7 @@ class Persona:
     # Modifica los apellidos.
     @apellidos.setter
     def apellidos(self, valor):
-        if valor.strip():
-            self.__apellidos = valor
-        else:
-            raise ValueError("Los apellidos no pueden estar vacios.")
+        self.__apellidos = texto_obligatorio(valor, "Apellidos")
 
     # Devuelve el correo electronico.
     @property
@@ -62,10 +70,13 @@ class Persona:
     # Modifica el correo electronico.
     @correo.setter
     def correo(self, valor):
-        if "@" in valor and "." in valor:
-            self.__correo = valor
-        else:
+        valor = texto_obligatorio(valor, "Correo")
+        segmento = r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
+        usuario = rf"{segmento}(?:\.{segmento})*"
+        dominio = r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
+        if not re.fullmatch(rf"{usuario}@{dominio}(?:\.{dominio})+", valor):
             raise ValueError("El correo electronico no es valido.")
+        self.__correo = valor
 
     # Devuelve el telefono.
     @property
@@ -75,6 +86,9 @@ class Persona:
     # Modifica el telefono.
     @telefono.setter
     def telefono(self, valor):
+        valor = texto_obligatorio(valor, "Telefono")
+        if not re.fullmatch(r"\+?[0-9]+(?:[ -][0-9]+)*", valor):
+            raise ValueError("El telefono debe contener digitos y puede incluir un prefijo +.")
         self.__telefono = valor
 
     # Devuelve el nombre completo.

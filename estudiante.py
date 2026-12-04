@@ -2,7 +2,7 @@
 # CLASE 2: ESTUDIANTE
 # Representa a un estudiante universitario.
 # ============================================================
-from persona import Persona
+from persona import Persona, texto_obligatorio, validar_ciclo
 class Estudiante(Persona):
 
     def __init__(
@@ -27,10 +27,10 @@ class Estudiante(Persona):
         )
 
         # Atributos propios del estudiante.
-        self.__codigo = codigo
-        self.__carrera = carrera
-        self.__ciclo = ciclo
-        self.__estado = "ACTIVO"
+        self.__codigo = texto_obligatorio(codigo, "Codigo universitario")
+        self.__carrera = texto_obligatorio(carrera, "Carrera")
+        self.actualizar_ciclo(ciclo)
+        self.estado = "ACTIVO"
 
     # Devuelve el codigo universitario.
     @property
@@ -63,8 +63,7 @@ class Estudiante(Persona):
     # Modifica el ciclo academico.
     def actualizar_ciclo(self, nuevo_ciclo):
 
-        if nuevo_ciclo < 1 or nuevo_ciclo > 14:
-            raise ValueError("El ciclo debe estar entre 1 y 14.")
+        validar_ciclo(nuevo_ciclo)
 
         self.__ciclo = nuevo_ciclo
 

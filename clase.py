@@ -3,6 +3,12 @@
 # Representa un grupo de un curso universitario.
 # ============================================================
 
+from curso import Curso
+from docente import Docente
+from estudiante import Estudiante
+from persona import texto_obligatorio
+
+
 class Clase:
 
     def __init__(
@@ -15,12 +21,18 @@ class Clase:
         aula
     ):
 
-        self.__codigo = codigo
+        self.__codigo = texto_obligatorio(codigo, "Codigo de la clase")
+        if not isinstance(curso, Curso):
+            raise ValueError("La clase requiere un curso valido.")
+        if not isinstance(docente, Docente) or docente.estado != "ACTIVO":
+            raise ValueError("La clase requiere un docente activo.")
+        if type(capacidad) is not int or capacidad <= 0:
+            raise ValueError("La capacidad debe ser un entero mayor que cero.")
         self.__curso = curso
         self.__docente = docente
         self.__capacidad = capacidad
-        self.__horario = horario
-        self.__aula = aula
+        self.__horario = texto_obligatorio(horario, "Horario")
+        self.__aula = texto_obligatorio(aula, "Aula")
         self.__estudiantes = []
 
     # Devuelve el codigo de la clase.
@@ -71,7 +83,7 @@ class Clase:
     # Incorpora un estudiante a la clase.
     def agregar_estudiante(self, estudiante):
 
-        if estudiante.estado != "ACTIVO":
+        if not isinstance(estudiante, Estudiante) or estudiante.estado != "ACTIVO":
             print("El estudiante no se encuentra activo.")
             return False
 

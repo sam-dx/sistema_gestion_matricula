@@ -3,11 +3,17 @@
 # Representa una asignatura del plan de estudios.
 # ============================================================
 
+from persona import texto_obligatorio, validar_ciclo
+
+
 class Curso:
 
     def __init__(self, codigo, nombre, creditos, ciclo):
-        self.__codigo = codigo
-        self.__nombre = nombre
+        self.__codigo = texto_obligatorio(codigo, "Codigo del curso")
+        self.__nombre = texto_obligatorio(nombre, "Nombre del curso")
+        if type(creditos) not in (int, float) or not 0 < creditos <= 10:
+            raise ValueError("Los creditos deben ser numericos, mayores que 0 y hasta 10.")
+        validar_ciclo(ciclo)
         self.__creditos = creditos
         self.__ciclo = ciclo
 

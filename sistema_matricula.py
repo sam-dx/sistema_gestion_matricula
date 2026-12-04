@@ -12,6 +12,7 @@ from clase import Clase
 from matricula import Matricula
 from nota import Nota
 from pago import Pago
+from persona import Persona
 
 # ============================================================
 # CLASE 9: SISTEMA MATRICULA
@@ -58,11 +59,11 @@ class SistemaMatricula:
     # Modifica el periodo academico.
     def cambiar_periodo(self, nuevo_periodo):
 
-        if not nuevo_periodo.strip():
+        if not isinstance(nuevo_periodo, str) or not nuevo_periodo.strip():
             print("El periodo no puede estar vacio.")
             return
 
-        self.__periodo = nuevo_periodo
+        self.__periodo = nuevo_periodo.strip()
 
         print("Periodo academico actualizado.")
 
@@ -80,7 +81,7 @@ class SistemaMatricula:
             dni = input("DNI: ").strip()
             codigo = input("Codigo universitario: ").strip()
 
-            if not dni.isdigit() or len(dni) != 8:
+            if len(dni) != 8 or not dni.isascii() or not dni.isdigit():
                 print("El DNI debe contener 8 digitos.")
                 return
 
@@ -108,14 +109,6 @@ class SistemaMatricula:
                 ciclo = int(input("Ciclo academico: "))
             except ValueError:
                 print("El ciclo debe ser un numero entero.")
-                return
-
-            if not nombres or not apellidos or not carrera:
-                print("Complete los campos obligatorios.")
-                return
-
-            if ciclo < 1 or ciclo > 14:
-                print("El ciclo debe estar entre 1 y 14.")
                 return
 
             estudiante = Estudiante(
@@ -194,17 +187,18 @@ class SistemaMatricula:
 
         try:
 
-            if nombres:
-                estudiante.nombres = nombres
-
-            if apellidos:
-                estudiante.apellidos = apellidos
-
-            if correo:
-                estudiante.correo = correo
-
-            if telefono:
-                estudiante.telefono = telefono
+            # Valida todos los cambios antes de modificar el registro.
+            datos = Persona(
+                estudiante.dni,
+                nombres or estudiante.nombres,
+                apellidos or estudiante.apellidos,
+                correo or estudiante.correo,
+                telefono or estudiante.telefono,
+            )
+            estudiante.nombres = datos.nombres
+            estudiante.apellidos = datos.apellidos
+            estudiante.correo = datos.correo
+            estudiante.telefono = datos.telefono
 
             print("Datos actualizados correctamente.")
 
@@ -224,16 +218,16 @@ class SistemaMatricula:
             return
 
         tiene_historial = any(
-            matricula.estudiante.codigo == codigo
-            for matricula in self.__matriculas
+            registro.estudiante.codigo == codigo
+            for registros in (self.__matriculas, self.__notas, self.__pagos)
+            for registro in registros
         )
 
         if tiene_historial:
             print(
                 "No se puede eliminar: el estudiante tiene "
-                "historial de matricula."
+                "matriculas, notas o pagos asociados."
             )
-            print("Se recomienda cambiar su estado a INACTIVO.")
             return
 
         del self.__estudiantes[codigo]
@@ -252,7 +246,7 @@ class SistemaMatricula:
         dni = input("DNI: ").strip()
         codigo = input("Codigo del docente: ").strip()
 
-        if not dni.isdigit() or len(dni) != 8:
+        if len(dni) != 8 or not dni.isascii() or not dni.isdigit():
             print("El DNI debe tener 8 digitos.")
             return
 
@@ -275,10 +269,6 @@ class SistemaMatricula:
         correo = input("Correo: ").strip()
         telefono = input("Telefono: ").strip()
         especialidad = input("Especialidad: ").strip()
-
-        if not nombres or not apellidos or not especialidad:
-            print("Complete los campos obligatorios.")
-            return
 
         try:
 
@@ -393,18 +383,6 @@ class SistemaMatricula:
             creditos = float(input("Numero de creditos: "))
             ciclo = int(input("Ciclo recomendado: "))
 
-            if creditos <= 0 or creditos > 10:
-                print("Los creditos deben ser mayores que 0 y hasta 10.")
-                return
-
-            if ciclo < 1 or ciclo > 14:
-                print("El ciclo debe estar entre 1 y 14.")
-                return
-
-            if not nombre:
-                print("El nombre del curso es obligatorio.")
-                return
-
             curso = Curso(
                 codigo,
                 nombre,
@@ -416,8 +394,8 @@ class SistemaMatricula:
 
             print("Curso registrado correctamente.")
 
-        except ValueError:
-            print("Ingrese valores numericos validos.")
+        except ValueError as error:
+            print("Error:", error)
 
     # Lista todos los cursos.
     def listar_cursos(self):
@@ -443,7 +421,7 @@ class SistemaMatricula:
         else:
             print("Curso no encontrado.")
 
-    # Elimina un curso que no tenga clases.
+    # Elimina un curso sin registros dependientes.
     def eliminar_curso(self):
 
         codigo = input("Codigo del curso: ").strip()
@@ -464,6 +442,10 @@ class SistemaMatricula:
                 "No se puede eliminar el curso porque tiene "
                 "clases registradas."
             )
+            return
+
+        if any(nota.curso.codigo == codigo for nota in self.__notas):
+            print("No se puede eliminar el curso porque tiene notas registradas.")
             return
 
         del self.__cursos[codigo]
@@ -513,10 +495,6 @@ class SistemaMatricula:
 
             capacidad = int(input("Capacidad de estudiantes: "))
 
-            if capacidad <= 0:
-                print("La capacidad debe ser mayor que cero.")
-                return
-
             horario = input("Horario: ").strip()
             aula = input("Aula: ").strip()
 
@@ -533,8 +511,8 @@ class SistemaMatricula:
 
             print("Clase registrada correctamente.")
 
-        except ValueError:
-            print("Ingrese una capacidad numerica valida.")
+        except ValueError as error:
+            print("Error:", error)
 
     # Lista todas las clases.
     def listar_clases(self):
@@ -652,12 +630,6 @@ class SistemaMatricula:
             print("No hay vacantes disponibles.")
             return
 
-        # Incorpora al estudiante a la clase.
-        agregado = clase.agregar_estudiante(estudiante)
-
-        if not agregado:
-            return
-
         codigo_matricula = (
             "MAT-" + str(self.__contador_matriculas).zfill(5)
         )
@@ -669,7 +641,8 @@ class SistemaMatricula:
             self.__periodo
         )
 
-        matricula.cambiar_estado("ACTIVA")
+        if not matricula.cambiar_estado("ACTIVA"):
+            return
 
         self.__matriculas.append(matricula)
 
@@ -716,15 +689,8 @@ class SistemaMatricula:
                     print("La matricula no esta activa.")
                     return
 
-                # Cambia el estado de la matricula.
-                matricula.cambiar_estado("ANULADA")
-
-                # Libera la vacante.
-                matricula.clase.retirar_estudiante(
-                    matricula.estudiante.codigo
-                )
-
-                print("Matricula anulada correctamente.")
+                if matricula.cambiar_estado("ANULADA"):
+                    print("Matricula anulada correctamente.")
 
                 return
 
@@ -938,17 +904,9 @@ class SistemaMatricula:
 
         concepto = input("Concepto del pago: ").strip()
 
-        if not concepto:
-            print("El concepto es obligatorio.")
-            return
-
         try:
 
             monto = float(input("Monto en soles: "))
-
-            if monto <= 0:
-                print("El monto debe ser mayor que cero.")
-                return
 
             codigo_pago = "PAG-" + str(self.__contador_pagos).zfill(5)
 
@@ -978,10 +936,6 @@ class SistemaMatricula:
         for pago in self.__pagos:
 
             if pago.codigo == codigo:
-
-                if pago.estado == "PAGADO":
-                    print("El pago ya fue confirmado.")
-                    return
 
                 pago.confirmar_pago()
 
@@ -1552,7 +1506,10 @@ if __name__ == "__main__":
 
     sistema = SistemaMatricula()
 
-    sistema.ejecutar()
+    try:
+        sistema.ejecutar()
+    except (EOFError, KeyboardInterrupt):
+        print("\nEntrada interrumpida. Cerrando el sistema de matricula.")
 
 
 
