@@ -6,6 +6,7 @@
 from modelos.curso import Curso
 from modelos.docente import Docente
 from modelos.estudiante import Estudiante
+from modelos.periodo import PERIODO_INICIAL, validar_periodo
 from modelos.persona import texto_obligatorio
 
 
@@ -18,7 +19,8 @@ class Clase:
         docente,
         capacidad,
         horario,
-        aula
+        aula,
+        periodo=PERIODO_INICIAL
     ):
 
         self.__codigo = texto_obligatorio(codigo, "Codigo de la clase")
@@ -33,6 +35,7 @@ class Clase:
         self.__capacidad = capacidad
         self.__horario = texto_obligatorio(horario, "Horario")
         self.__aula = texto_obligatorio(aula, "Aula")
+        self.__periodo = validar_periodo(periodo)
         self.__estudiantes = []
 
     # Devuelve el codigo de la clase.
@@ -54,6 +57,18 @@ class Clase:
     @property
     def capacidad(self):
         return self.__capacidad
+
+    @property
+    def periodo(self):
+        return self.__periodo
+
+    @property
+    def horario(self):
+        return self.__horario
+
+    @property
+    def aula(self):
+        return self.__aula
 
     # Devuelve la lista de estudiantes.
     @property
@@ -81,23 +96,27 @@ class Clase:
         return False
 
     # Incorpora un estudiante a la clase.
-    def agregar_estudiante(self, estudiante):
+    def agregar_estudiante(self, estudiante, *, informar=True):
 
         if not isinstance(estudiante, Estudiante) or estudiante.estado != "ACTIVO":
-            print("El estudiante no se encuentra activo.")
+            if informar:
+                print("El estudiante no se encuentra activo.")
             return False
 
         if self.estudiante_matriculado(estudiante.codigo):
-            print("El estudiante ya pertenece a esta clase.")
+            if informar:
+                print("El estudiante ya pertenece a esta clase.")
             return False
 
         if not self.tiene_vacantes():
-            print("No hay vacantes en la clase", self.__codigo)
+            if informar:
+                print("No hay vacantes en la clase", self.__codigo)
             return False
 
         self.__estudiantes.append(estudiante)
 
-        print("Estudiante agregado correctamente.")
+        if informar:
+            print("Estudiante agregado correctamente.")
 
         return True
 
@@ -123,6 +142,7 @@ class Clase:
 
         print("\n========== CLASE ==========")
         print("Codigo:", self.__codigo)
+        print("Periodo:", self.__periodo)
         print("Curso:", self.__curso.nombre)
         print("Docente:", self.__docente.nombre_completo())
         print("Capacidad:", self.__capacidad)

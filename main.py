@@ -13,7 +13,7 @@ from sistema_matricula import SistemaMatricula
 
 
 def cambiar_periodo(sistema):
-    nuevo_periodo = input("Ingrese el nuevo periodo academico: ")
+    nuevo_periodo = input("Ingrese el nuevo periodo academico (AAAA-I o AAAA-II): ")
     sistema.cambiar_periodo(nuevo_periodo)
     print("Periodo academico actualizado.")
 
@@ -63,12 +63,17 @@ def menu_principal(sistema):
 
 
 def main():
-    sistema = SistemaMatricula()
+    try:
+        sistema = SistemaMatricula("data/datos.json")
+    except (OSError, ValueError) as error:
+        print("No se pudo cargar el sistema:", error)
+        return 1
     try:
         menu_principal(sistema)
     except (EOFError, KeyboardInterrupt):
         print("\nEntrada interrumpida. Cerrando el sistema de matricula.")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -6,6 +6,7 @@ from datetime import datetime
 from sys import float_info
 
 from modelos.estudiante import Estudiante
+from modelos.periodo import PERIODO_INICIAL, validar_periodo
 from modelos.persona import texto_obligatorio
 
 
@@ -16,7 +17,9 @@ class Pago:
         codigo,
         estudiante,
         concepto,
-        monto
+        monto,
+        periodo=PERIODO_INICIAL,
+        *, fecha=None, estado="PENDIENTE"
     ):
 
         self.__codigo = texto_obligatorio(codigo, "Codigo del pago")
@@ -27,8 +30,13 @@ class Pago:
         self.__estudiante = estudiante
         self.__concepto = texto_obligatorio(concepto, "Concepto del pago")
         self.__monto = monto
-        self.__fecha = datetime.now()
-        self.__estado = "PENDIENTE"
+        self.__periodo = validar_periodo(periodo)
+        if fecha is not None and not isinstance(fecha, datetime):
+            raise ValueError("Fecha de pago no valida.")
+        if estado not in ("PENDIENTE", "PAGADO"):
+            raise ValueError("Estado de pago no valido.")
+        self.__fecha = fecha if fecha is not None else datetime.now()
+        self.__estado = estado
 
     # Devuelve el codigo del pago.
     @property
@@ -44,6 +52,18 @@ class Pago:
     @property
     def monto(self):
         return self.__monto
+
+    @property
+    def concepto(self):
+        return self.__concepto
+
+    @property
+    def periodo(self):
+        return self.__periodo
+
+    @property
+    def fecha(self):
+        return self.__fecha
 
     # Devuelve el estado.
     @property
@@ -68,6 +88,7 @@ class Pago:
         print("Codigo:", self.__codigo)
         print("Estudiante:", self.__estudiante.nombre_completo())
         print("Concepto:", self.__concepto)
+        print("Periodo:", self.__periodo)
         print("Monto: S/.", format(self.__monto, ".2f"))
         print("Fecha:", self.__fecha.strftime("%d/%m/%Y"))
         print("Estado:", self.__estado)

@@ -6,6 +6,7 @@ from datetime import datetime
 
 from modelos.clase import Clase
 from modelos.estudiante import Estudiante
+from modelos.periodo import validar_periodo
 from modelos.persona import texto_obligatorio
 
 
@@ -16,7 +17,8 @@ class Matricula:
         codigo,
         estudiante,
         clase,
-        periodo
+        periodo,
+        *, fecha=None, estado="PENDIENTE"
     ):
 
         self.__codigo = texto_obligatorio(codigo, "Codigo de matricula")
@@ -24,9 +26,17 @@ class Matricula:
             raise ValueError("La matricula requiere un estudiante y una clase validos.")
         self.__estudiante = estudiante
         self.__clase = clase
-        self.__periodo = texto_obligatorio(periodo, "Periodo academico")
-        self.__fecha = datetime.now()
-        self.__estado = "PENDIENTE"
+        self.__periodo = validar_periodo(periodo)
+        if self.__periodo != clase.periodo:
+            raise ValueError("La matricula y la clase deben pertenecer al mismo periodo.")
+        if fecha is not None and not isinstance(fecha, datetime):
+            raise ValueError("Fecha de matricula no valida.")
+        if estado not in ("PENDIENTE", "ACTIVA", "ANULADA"):
+            raise ValueError("Estado de matricula no valido.")
+        if estado == "ACTIVA" and not clase.agregar_estudiante(estudiante, informar=False):
+            raise ValueError("No se puede recuperar la vacante de una matricula activa.")
+        self.__fecha = fecha if fecha is not None else datetime.now()
+        self.__estado = estado
 
     # Devuelve el codigo de matricula.
     @property
@@ -47,6 +57,10 @@ class Matricula:
     @property
     def periodo(self):
         return self.__periodo
+
+    @property
+    def fecha(self):
+        return self.__fecha
 
     # Devuelve el estado.
     @property

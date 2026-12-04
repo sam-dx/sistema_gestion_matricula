@@ -5,6 +5,7 @@
 
 from modelos.curso import Curso
 from modelos.estudiante import Estudiante
+from modelos.periodo import PERIODO_INICIAL, validar_periodo
 
 
 class Nota:
@@ -13,13 +14,15 @@ class Nota:
         self,
         estudiante,
         curso,
-        calificacion
+        calificacion,
+        periodo=PERIODO_INICIAL
     ):
 
         if not isinstance(estudiante, Estudiante) or not isinstance(curso, Curso):
             raise ValueError("La nota requiere un estudiante y un curso validos.")
         self.__estudiante = estudiante
         self.__curso = curso
+        self.__periodo = validar_periodo(periodo)
 
         self.actualizar_calificacion(calificacion)
 
@@ -32,6 +35,10 @@ class Nota:
     @property
     def curso(self):
         return self.__curso
+
+    @property
+    def periodo(self):
+        return self.__periodo
 
     # Devuelve la calificacion.
     @property
@@ -72,5 +79,6 @@ class Nota:
         print("Estudiante:", self.__estudiante.nombre_completo())
         print("Codigo:", self.__estudiante.codigo)
         print("Curso:", self.__curso.nombre)
+        print("Periodo:", self.__periodo)
         print("Calificacion:", self.__calificacion)
         print("Resultado:", self.resultado())

@@ -6,6 +6,8 @@ def ejecutar_opcion(operacion, sistema):
         operacion(sistema)
     except ValueError as error:
         print("Error:", error)
+    except OSError as error:
+        print("No se pudieron guardar los cambios. Siguen en memoria:", error)
 
 
 def mostrar_registro(registro, mensaje_vacio):
