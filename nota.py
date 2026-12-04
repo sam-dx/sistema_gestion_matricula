@@ -1,0 +1,71 @@
+# ============================================================
+# CLASE 7: NOTA
+# Administra las calificaciones de los estudiantes.
+# ============================================================
+
+class Nota:
+
+    def __init__(
+        self,
+        estudiante,
+        curso,
+        calificacion
+    ):
+
+        self.__estudiante = estudiante
+        self.__curso = curso
+        self.__calificacion = 0
+
+        self.actualizar_calificacion(calificacion)
+
+    # Devuelve el estudiante.
+    @property
+    def estudiante(self):
+        return self.__estudiante
+
+    # Devuelve el curso.
+    @property
+    def curso(self):
+        return self.__curso
+
+    # Devuelve la calificacion.
+    @property
+    def calificacion(self):
+        return self.__calificacion
+
+    # Valida y actualiza la calificacion.
+    def actualizar_calificacion(self, valor):
+
+        if not isinstance(valor, (int, float)):
+            raise ValueError("La nota debe ser numerica.")
+
+        if isinstance(valor, bool):
+            raise ValueError("La nota debe ser numerica.")
+
+        if valor < 0 or valor > 20:
+            raise ValueError("La nota debe estar entre 0 y 20.")
+
+        self.__calificacion = valor
+
+    # Determina si el estudiante aprobo.
+    def esta_aprobado(self):
+
+        return self.__calificacion >= 11
+
+    # Devuelve el resultado academico.
+    def resultado(self):
+
+        if self.esta_aprobado():
+            return "APROBADO"
+
+        return "DESAPROBADO"
+
+    # Muestra la informacion de la nota.
+    def mostrar_informacion(self):
+
+        print("\n========== NOTA ==========")
+        print("Estudiante:", self.__estudiante.nombre_completo())
+        print("Codigo:", self.__estudiante.codigo)
+        print("Curso:", self.__curso.nombre)
+        print("Calificacion:", self.__calificacion)
+        print("Resultado:", self.resultado())
